@@ -1,6 +1,6 @@
 # Karaokedify
 
-คาราโอเกะ YouTube แยกเสียงร้องด้วย AI แบบ Local-first ค่าเซิร์ฟเวอร์ \$0
+คาราโอเกะ YouTube แยกเสียงร้องด้วย AI แบบ Local-first ค่าเซิร์ฟเวอร์ $0
 
 รวมส่วนขยาย Brave/Chrome MV3, เว็บแอป KTV (`/studio`, `/tv`, `/remote`) ที่รองรับ PWA บน Cloudflare Pages ฟรี และเอนจิน Python GPU ในเครื่องสำหรับแยกเสียงร้องและซิงก์เนื้อเพลงภาษาไทย
 
@@ -18,8 +18,8 @@
 
 ### ระดับคุณภาพที่เลือกได้ในเว็บแอป
 
-- `instant` — ตัดเสียงร้องทันทีด้วย Web Audio DSP (`0 วิ`, `\$0`)
-- `webgpu` — แยกเสียงด้วย `HTDemucs` บน WebGPU ในเบราว์เซอร์ แคชลง IndexedDB (`\$0`)
+- `instant` — ตัดเสียงร้องทันทีด้วย Web Audio DSP (`0 วิ`, `$0`)
+- `webgpu` — แยกเสียงด้วย `HTDemucs` บน WebGPU ในเบราว์เซอร์ แคชลง IndexedDB (`$0`)
 - `fast_gpu` — แยกเสียงด้วย `HTDemucs` (`shifts=0`) บน GPU ในเครื่อง (ค่าเริ่มต้นสำหรับ VRAM 4 GB)
 - `studio` — แยกเสียงระดับสตูดิโอด้วย FP16 `Mel-Band RoFormer Karaoke` (เก็บเสียงประสาน) หรือ `BS-RoFormer` (ตัดเกลี้ยง) สำหรับ VRAM 8 GB ขึ้นไป
 
@@ -49,7 +49,7 @@
 
 ---
 
-## Deploy เว็บอัตโนมัติบน Cloudflare Pages (\$0)
+## Deploy เว็บอัตโนมัติบน Cloudflare Pages ($0)
 
 เชื่อม repo นี้ใน **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**:
 
