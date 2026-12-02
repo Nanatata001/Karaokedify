@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EngineChip } from '../components/EngineChip';
+import { ConnectionPopover } from '../components/ConnectionPopover';
+import { BrandMark, IconExpand, IconPlay, IconSliders } from '../components/Icons';
 import { LyricsDisplay } from '../components/LyricsDisplay';
 import { QrConnect } from '../components/QrConnect';
 import { resolvePin } from '../lib/engineClient';
-import { currentItem, ensureLyrics, nextItem, useRoom } from '../lib/roomStore';
+import { bootstrapRoom, currentItem, ensureLyrics, nextItem, useRoom } from '../lib/roomStore';
 import { NOTICE_TH } from '../lib/th';
 import { absoluteUrl, withPin } from '../lib/urls';
 import { usePlaybackClock } from '../lib/usePlaybackClock';
@@ -18,10 +19,11 @@ export default function TvPage() {
   const { room, endpoint, capabilities, lyricsByVideo, socketStatus } = useRoom();
   const nowPlaying = currentItem(room);
   const upcoming = nextItem(room);
-  const pin = useMemo(() => resolvePin(), []);
+  const pin = useMemo(() => resolvePin(), [endpoint]);
 
   const [started, setStarted] = useState(false);
   const [showMv, setShowMv] = useState(true);
+  const [chromeVisible, setChromeVisible] = useState(true);
   const [documentHidden, setDocumentHidden] = useState(
     () => typeof document !== 'undefined' && document.hidden,
   );
@@ -33,8 +35,29 @@ export default function TvPage() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
 
+  useEffect(() => {
+    void bootstrapRoom();
+  }, []);
+
+  // Auto-hide top bar after 3s of pointer inactivity for cinema immersion
+  useEffect(() => {
+    let timer = window.setTimeout(() => setChromeVisible(false), 3200);
+    const wake = () => {
+      setChromeVisible(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setChromeVisible(false), 3200);
+    };
+    window.addEventListener('pointermove', wake, { passive: true });
+    window.addEventListener('keydown', wake);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointermove', wake);
+      window.removeEventListener('keydown', wake);
+    };
+  }, []);
+
   const engineBase = endpoint?.baseUrl ?? '';
-  // `<audio src>` cannot send the PIN header, so the stem URLs carry it as a query param.
+  const qrEngineUrl = capabilities?.tunnelUrl ?? capabilities?.lanUrl ?? (engineBase || null);
   const instrumentalSrc = nowPlaying?.stems
     ? withPin(absoluteUrl(engineBase, nowPlaying.stems.instrumentalUrl), pin)
     : '';
@@ -43,11 +66,10 @@ export default function TvPage() {
     : '';
   const mvVisible = showMv && Boolean(nowPlaying?.videoId);
 
-  // --- Wake Lock: keep the TV awake, re-acquire after tab switches ----------
+  // Wake Lock
   useEffect(() => {
     let cancelled = false;
     let sentinel: WakeLockLike | null = null;
-
     const request = async () => {
       const wakeLock = (
         navigator as unknown as { wakeLock?: { request(type: 'screen'): Promise<WakeLockLike> } }
@@ -64,13 +86,12 @@ export default function TvPage() {
         setWakeLockNotice(NOTICE_TH.wakeLockDenied);
       }
     };
-
     void request();
     const onVisibility = () => {
+      setDocumentHidden(document.hidden);
       if (!document.hidden) void request();
     };
     document.addEventListener('visibilitychange', onVisibility);
-
     return () => {
       cancelled = true;
       document.removeEventListener('visibilitychange', onVisibility);
@@ -78,17 +99,10 @@ export default function TvPage() {
     };
   }, []);
 
-  useEffect(() => {
-    const onVisibility = () => setDocumentHidden(document.hidden);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-
-  // --- Audio: hidden stems, Web Audio analyser for the visualizer ----------
+  // Hidden stem audio playback + analyser
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !started || !instrumentalSrc) return;
-
     let context = audioContextRef.current;
     if (!context) {
       context = new AudioContext();
@@ -103,7 +117,7 @@ export default function TvPage() {
         analyser.connect(context.destination);
         analyserRef.current = analyser;
       } catch {
-        /* element already wired to another graph */
+        /* already connected */
       }
     }
     void context.resume();
@@ -120,7 +134,7 @@ export default function TvPage() {
     void vocals.play().catch(() => undefined);
   }, [started, vocalsSrc, room.vocalVolume]);
 
-  // --- Drift guard: engine clock is authoritative, > 0.15 s forces a seek ---
+  // Drift guard (>0.15s)
   useEffect(() => {
     if (!room.isPlaying || room.serverTimestampMs <= 0) return;
     const id = setInterval(() => {
@@ -141,24 +155,23 @@ export default function TvPage() {
     if (nowPlaying?.videoId) void ensureLyrics(nowPlaying.videoId);
   }, [nowPlaying?.videoId]);
 
-  // --- Lyrics clock ---------------------------------------------------------
   const getPosition = useCallback(() => {
     const audio = audioRef.current;
     if (audio && Number.isFinite(audio.currentTime) && !audio.paused) return audio.currentTime;
     return room.positionSec;
   }, [room.positionSec]);
-  const positionSec = usePlaybackClock(getPosition, true);
+  const positionSec = usePlaybackClock(getPosition, Boolean(nowPlaying));
 
-  // --- Canvas visualizer (paused while the MV is visible or tab hidden) ----
+  // Low-key warm amber studio spectrum (strictly paused while MV visible or tab hidden)
   useEffect(() => {
-    if (mvVisible || documentHidden) return;
+    if (mvVisible || documentHidden || !nowPlaying) return;
     const canvas = canvasRef.current;
-    const context2d = canvas?.getContext('2d');
-    if (!canvas || !context2d) return;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
 
     const resize = () => {
-      canvas.width = canvas.clientWidth || 960;
-      canvas.height = canvas.clientHeight || 540;
+      canvas.width = canvas.clientWidth || 1280;
+      canvas.height = canvas.clientHeight || 280;
     };
     resize();
 
@@ -170,94 +183,87 @@ export default function TvPage() {
       if (analyser) analyser.getByteFrequencyData(bins);
       else bins.fill(0);
 
-      context2d.clearRect(0, 0, width, height);
-      const centerX = width / 2;
-      const centerY = height * 0.62;
-      const radius = Math.min(width, height) * 0.16;
-      const bars = 48;
-
-      context2d.lineCap = 'round';
-      for (let i = 0; i < bars; i += 1) {
-        const value = analyser ? bins[Math.floor((i / bars) * bins.length)] / 255 : 0;
-        const angle = (i / bars) * Math.PI * 2 + performance.now() / 6000;
-        const length = radius * 0.5 + value * radius * 1.6;
-        context2d.strokeStyle = `hsla(${300 - i * 4}, 90%, ${58 + value * 20}%, 0.85)`;
-        context2d.lineWidth = 6;
-        context2d.beginPath();
-        context2d.moveTo(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius);
-        context2d.lineTo(
-          centerX + Math.cos(angle) * (radius + length),
-          centerY + Math.sin(angle) * (radius + length),
-        );
-        context2d.stroke();
+      ctx.clearRect(0, 0, width, height);
+      const count = 48;
+      const gap = 8;
+      const barWidth = Math.max(4, (width - gap * (count + 1)) / count);
+      for (let i = 0; i < count; i += 1) {
+        const value = analyser ? bins[Math.floor((i / count) * 72)] / 255 : 0.04;
+        const barHeight = Math.max(4, value * height * 0.78);
+        const x = gap + i * (barWidth + gap);
+        const y = height - barHeight;
+        ctx.fillStyle = `rgba(229, 160, 50, ${(0.18 + value * 0.55).toFixed(2)})`;
+        ctx.fillRect(x, y, barWidth, barHeight);
       }
       frame = requestAnimationFrame(render);
     };
-
     frame = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frame);
-  }, [mvVisible, documentHidden]);
+  }, [mvVisible, documentHidden, nowPlaying]);
 
   const toggleFullscreen = () => {
-    const root = document.documentElement;
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void root.requestFullscreen?.().catch(() => undefined);
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   };
 
   const lyrics = nowPlaying ? lyricsByVideo[nowPlaying.videoId] : undefined;
   const countdown = Math.ceil(room.countdownSec);
 
   return (
-    <div className={`tv${mvVisible ? ' tv--mv' : ''}`}>
-      <header className="tv__bar">
+    <div className="tv">
+      <header className={`tv__chrome${chromeVisible || !nowPlaying ? '' : ' tv__chrome--hidden'}`}>
         <div className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            K
+          <BrandMark size={26} />
+          <span className="brand__name">
+            Karaokedify <span className="brand__tag">จอทีวี</span>
           </span>
-          <h1 className="brand__title">
-            Karaokedify <small>จอทีวี</small>
-          </h1>
         </div>
-        <div className="tv__bar-actions">
-          <EngineChip endpoint={endpoint} socketStatus={socketStatus} capabilities={capabilities} />
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => setShowMv((value) => !value)}>
-            {showMv ? 'ซ่อน MV' : 'แสดง MV'}
-          </button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={toggleFullscreen}>
+
+        <div className="tv__actions">
+          <ConnectionPopover endpoint={endpoint} socketStatus={socketStatus} capabilities={capabilities} />
+          {nowPlaying && (
+            <button type="button" className="btn btn--outline btn--sm" onClick={() => setShowMv((v) => !v)}>
+              {showMv ? 'ซ่อน MV' : 'แสดง MV'}
+            </button>
+          )}
+          <button type="button" className="btn btn--outline btn--sm" onClick={toggleFullscreen}>
+            <IconExpand size={15} />
             เต็มจอ
           </button>
           <Link className="btn btn--ghost btn--sm" to="/studio">
+            <IconSliders size={15} />
             สตูดิโอ
           </Link>
         </div>
       </header>
 
-      {wakeLockNotice && <p className="notice notice--warn tv__notice">{wakeLockNotice}</p>}
-
       <main className="tv__stage">
         {nowPlaying ? (
           <>
-            <div className="tv__media">
+            <div className="tv__backdrop">
               {mvVisible ? (
                 <iframe
                   className="tv__iframe"
                   src={`https://www.youtube.com/embed/${nowPlaying.videoId}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&loop=1`}
-                  title={`มิวสิกวิดีโอ ${nowPlaying.title}`}
+                  title={nowPlaying.title}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   referrerPolicy="strict-origin-when-cross-origin"
                 />
               ) : (
-                <canvas ref={canvasRef} className="tv__canvas" aria-label="ภาพเคลื่อนไหวประกอบเพลง" />
+                <>
+                  {nowPlaying.thumbnailUrl && (
+                    <img className="tv__cover" src={nowPlaying.thumbnailUrl} alt="" aria-hidden="true" />
+                  )}
+                  <canvas ref={canvasRef} className="tv__canvas" aria-hidden="true" />
+                </>
               )}
-              {nowPlaying.thumbnailUrl && (
-                <img className="tv__cover" src={nowPlaying.thumbnailUrl} alt="" aria-hidden="true" />
-              )}
+              <div className="tv__scrim" />
             </div>
 
-            <div className="tv__lyrics">
-              <p className="tv__song">
+            <div className="tv__lower">
+              <p className="tv__song-meta">
                 {nowPlaying.title}
-                {nowPlaying.singerName ? ` — ${nowPlaying.singerName}` : ''}
+                {nowPlaying.singerName ? ` — ร้องโดย ${nowPlaying.singerName}` : ''}
               </p>
               <LyricsDisplay
                 variant="tv"
@@ -267,17 +273,33 @@ export default function TvPage() {
                 emptyHint="กำลังเตรียมเนื้อเพลง…"
               />
             </div>
+
+            {upcoming && upcoming.id !== nowPlaying.id && (
+              <aside className="tv__upnext" aria-label={NOTICE_TH.upNext}>
+                <span className="tv__upnext-label">{NOTICE_TH.upNext}</span>
+                <span className="tv__upnext-title">{upcoming.title}</span>
+                {upcoming.singerName && <span className="tv__upnext-singer">ร้องโดย {upcoming.singerName}</span>}
+              </aside>
+            )}
+
+            <QrConnect variant="corner" pin={pin} engineUrl={qrEngineUrl} />
+
+            {!started && (
+              <button type="button" className="btn btn--accent btn--lg tv__start" onClick={() => setStarted(true)}>
+                <IconPlay size={18} />
+                แตะเพื่อเปิดเสียงคาราโอเกะ
+              </button>
+            )}
           </>
         ) : (
-          <p className="tv__idle">สแกนคิวอาร์โค้ดที่มุมขวาเพื่อเริ่มร้องเพลงแรก</p>
-        )}
-
-        {upcoming && upcoming.id !== nowPlaying?.id && (
-          <aside className="tv__upnext" aria-label={NOTICE_TH.upNext}>
-            <span className="tv__upnext-label">{NOTICE_TH.upNext}</span>
-            <span className="tv__upnext-title">{upcoming.title}</span>
-            {upcoming.singerName && <span className="tv__upnext-singer">{upcoming.singerName}</span>}
-          </aside>
+          <div className="tv__idle">
+            <h1 className="tv__idle-title">สแกนเพื่อเริ่มร้องเพลง</h1>
+            <p className="tv__idle-sub">
+              ใช้กล้องมือถือสแกนคิวอาร์โค้ดด้านล่าง เพื่อค้นหาเพลง YouTube จัดคิว และควบคุมเสียงจากมือถือได้ทันที
+            </p>
+            <QrConnect variant="hero" pin={pin} engineUrl={qrEngineUrl} />
+            {wakeLockNotice && <p className="field__hint">{wakeLockNotice}</p>}
+          </div>
         )}
 
         {countdown > 0 && (
@@ -286,15 +308,6 @@ export default function TvPage() {
           </div>
         )}
 
-        <QrConnect variant="corner" pin={pin} engineUrl={endpoint?.baseUrl ?? null} />
-
-        {!started && (
-          <button type="button" className="tv__start" onClick={() => setStarted(true)}>
-            แตะเพื่อเริ่มเสียง
-          </button>
-        )}
-
-        {/* Hidden stem playback: the MV is always muted, audio comes from the stems. */}
         <audio ref={audioRef} className="sr-only" src={instrumentalSrc} preload="auto" />
         <audio ref={vocalsRef} className="sr-only" src={vocalsSrc} preload="auto" />
       </main>

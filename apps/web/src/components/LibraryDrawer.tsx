@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { LibraryEntry } from '../lib/contracts';
+import { IconClose, IconRefresh } from './Icons';
 
 export interface LibraryDrawerProps {
   open: boolean;
@@ -26,39 +27,38 @@ export function LibraryDrawer({ open, entries, onClose, onPick, onRefresh }: Lib
       <button type="button" className="drawer__backdrop" aria-label="ปิดคลังเพลง" onClick={onClose} />
       <div className="drawer__panel">
         <header className="drawer__header">
-          <h2 className="card__title">คลังเพลง</h2>
-          <div className="drawer__header-actions">
+          <h2 className="drawer__title">คลังเพลงที่เคยร้อง</h2>
+          <div style={{ display: 'flex', gap: 4 }}>
             {onRefresh && (
-              <button type="button" className="btn btn--ghost btn--sm" onClick={onRefresh}>
-                รีเฟรช
+              <button type="button" className="icon-btn" aria-label="รีเฟรชคลังเพลง" onClick={onRefresh}>
+                <IconRefresh size={16} />
               </button>
             )}
-            <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
-              ปิด
+            <button type="button" className="icon-btn" aria-label="ปิด" onClick={onClose}>
+              <IconClose size={16} />
             </button>
           </div>
         </header>
 
         {entries.length === 0 ? (
-          <p className="notice">ยังไม่มีเพลงที่เคยร้อง</p>
+          <p className="inline-note">ยังไม่มีประวัติเพลงในเครื่อง — เพลงที่แยกเสียงแล้วจะบันทึกไว้ร้องซ้ำทันทีที่นี่</p>
         ) : (
           <ul className="library">
             {entries.map((entry) => (
               <li key={entry.videoId} className="library__item">
                 {entry.thumbnailUrl ? (
-                  <img className="library__thumb" src={entry.thumbnailUrl} alt="" loading="lazy" width={64} height={36} />
+                  <img className="library__thumb" src={entry.thumbnailUrl} alt="" loading="lazy" width={60} height={34} />
                 ) : (
-                  <span className="library__thumb library__thumb--empty" aria-hidden="true" />
+                  <span className="library__thumb" aria-hidden="true" />
                 )}
                 <div className="library__meta">
                   <span className="library__title">{entry.title}</span>
                   <span className="library__sub">
-                    {entry.artist ?? 'ไม่ทราบศิลปิน'} · ร้องแล้ว {entry.playCount} ครั้ง
-                    {entry.favorite ? ' · ♥' : ''}
+                    {entry.artist ?? 'ไม่ทราบศิลปิน'} (ร้องแล้ว {entry.playCount} ครั้ง)
                   </span>
                 </div>
-                <button type="button" className="btn btn--primary btn--sm" onClick={() => onPick(entry)}>
-                  ร้องอีกครั้ง
+                <button type="button" className="btn btn--outline btn--sm" onClick={() => onPick(entry)}>
+                  ร้องซ้ำ
                 </button>
               </li>
             ))}

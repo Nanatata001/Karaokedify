@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { IconCheck, IconCopy } from './Icons';
 
 export interface QrConnectProps {
   pin: string;
   engineUrl: string | null;
-  variant?: 'panel' | 'corner';
+  variant?: 'panel' | 'corner' | 'hero';
 }
 
 /** `/remote?engine=…&pin=…` — same-origin engines omit the redundant `engine`. */
@@ -27,10 +28,10 @@ export function QrConnect({ pin, engineUrl, variant = 'panel' }: QrConnectProps)
     if (!remoteUrl) return;
     let cancelled = false;
     QRCode.toDataURL(remoteUrl, {
-      width: variant === 'corner' ? 148 : 220,
+      width: variant === 'corner' ? 128 : 220,
       margin: 1,
       errorCorrectionLevel: 'M',
-      color: { dark: '#08060f', light: '#ffffff' },
+      color: { dark: '#121210', light: '#f8f6f2' },
     })
       .then((url) => {
         if (!cancelled) setDataUrl(url);
@@ -47,7 +48,7 @@ export function QrConnect({ pin, engineUrl, variant = 'panel' }: QrConnectProps)
     try {
       await navigator.clipboard?.writeText(remoteUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
+      setTimeout(() => setCopied(false), 1800);
     } catch {
       setFailed(true);
     }
@@ -56,33 +57,40 @@ export function QrConnect({ pin, engineUrl, variant = 'panel' }: QrConnectProps)
   if (variant === 'corner') {
     return (
       <aside className="qr qr--corner" aria-label="สแกนเพื่อใช้รีโมท">
-        {dataUrl ? (
-          <img className="qr__image" src={dataUrl} alt="คิวอาร์โค้ดสำหรับรีโมท" width={148} height={148} />
-        ) : (
-          <span className="qr__placeholder" aria-hidden="true" />
-        )}
-        <span className="qr__caption">สแกนเพื่อรีโมท</span>
+        <div className="qr__frame">
+          {dataUrl ? (
+            <img className="qr__image" src={dataUrl} alt="คิวอาร์โค้ดสำหรับรีโมท" width={96} height={96} />
+          ) : (
+            <span className="qr__image" aria-hidden="true" />
+          )}
+        </div>
+        <span className="qr__caption">รีโมทมือถือ</span>
       </aside>
     );
   }
 
   return (
-    <section className="card qr" aria-labelledby="qr-heading">
-      <h2 id="qr-heading" className="card__title">
-        รีโมทมือถือ
-      </h2>
+    <div className="qr">
       {dataUrl ? (
-        <img className="qr__image" src={dataUrl} alt="คิวอาร์โค้ดเชื่อมต่อรีโมท" width={220} height={220} />
+        <div className="qr__frame">
+          <img className="qr__image" src={dataUrl} alt="คิวอาร์โค้ดเชื่อมต่อรีโมท" width={200} height={200} />
+        </div>
       ) : (
-        <p className="notice">{failed ? 'สร้างคิวอาร์โค้ดไม่สำเร็จ' : 'กำลังสร้างคิวอาร์โค้ด…'}</p>
+        <p className="inline-note">{failed ? 'สร้างคิวอาร์โค้ดไม่สำเร็จ' : 'กำลังสร้างคิวอาร์โค้ด…'}</p>
       )}
-      <p className="field__hint">สแกนด้วยมือถือเพื่อควบคุมคิวเพลง เสียงร้อง และเนื้อเพลง</p>
+      {pin && (
+        <div>
+          <p className="field__hint">รหัสห้อง (PIN)</p>
+          <p className="qr__pin">{pin}</p>
+        </div>
+      )}
+      <p className="field__hint">สแกนด้วยมือถือเพื่อค้นหาเพลง จัดคิว ปรับคีย์ และเลื่อนเนื้อเพลง</p>
       {remoteUrl && (
-        <button type="button" className="btn btn--ghost btn--sm" onClick={copy}>
-          {copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์รีโมท'}
+        <button type="button" className="btn btn--outline btn--sm" onClick={copy}>
+          {copied ? <IconCheck size={15} /> : <IconCopy size={15} />}
+          {copied ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกลิงก์รีโมท'}
         </button>
       )}
-      {!pin && <p className="notice notice--warn">ยังไม่มีรหัส PIN — รีโมทจะขอรหัสอีกครั้ง</p>}
-    </section>
+    </div>
   );
 }

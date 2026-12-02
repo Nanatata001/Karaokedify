@@ -17,8 +17,10 @@ import {
   discoverEngine,
   EngineClient,
   type EngineEndpoint,
+  PIN_STORAGE_KEY,
   resolvePin,
   resolveTunnelUrl,
+  TUNNEL_STORAGE_KEY,
 } from './engineClient';
 import { NOTICE_TH } from './th';
 import { RoomSocket, type WsStatus } from './wsClient';
@@ -149,7 +151,7 @@ export function bootstrapRoom(): Promise<void> {
     emit({
       ready: true,
       endpoint,
-      notice: endpoint.mode === 'offline' ? NOTICE_TH.offline : null,
+      notice: null,
     });
     if (!client) return;
     connectSocket();
@@ -169,6 +171,20 @@ export function retryConnection(): Promise<void> {
   socket = null;
   client = null;
   return bootstrapRoom();
+}
+
+export function saveConnectionSettings(tunnelUrl: string, pin: string): Promise<void> {
+  try {
+    const cleanUrl = tunnelUrl.trim();
+    const cleanPin = pin.trim();
+    if (cleanUrl) globalThis.localStorage?.setItem(TUNNEL_STORAGE_KEY, cleanUrl);
+    else globalThis.localStorage?.removeItem(TUNNEL_STORAGE_KEY);
+    if (cleanPin) globalThis.localStorage?.setItem(PIN_STORAGE_KEY, cleanPin);
+    else globalThis.localStorage?.removeItem(PIN_STORAGE_KEY);
+  } catch {
+    /* ignore restricted storage */
+  }
+  return retryConnection();
 }
 
 export function setNotice(notice: string | null): void {

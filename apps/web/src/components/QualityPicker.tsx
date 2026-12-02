@@ -15,6 +15,7 @@ export interface QualityPickerProps {
   value: QualityChoice;
   onChange: (next: QualityChoice) => void;
   supportedTiers?: EngineQualityTier[];
+  engineOnly?: boolean;
   disabled?: boolean;
 }
 
@@ -26,60 +27,68 @@ export function QualityPicker({
   value,
   onChange,
   supportedTiers = ENGINE_TIERS,
+  engineOnly = false,
   disabled = false,
 }: QualityPickerProps) {
+  const tiers = engineOnly ? ENGINE_TIERS : QUALITY_TIERS;
   const engineTier = isEngineTier(value.tier);
 
   return (
     <fieldset className="picker" disabled={disabled}>
-      <legend className="picker__legend">ระดับคุณภาพ</legend>
+      <legend className="section-block__title">โหมดแยกเสียงร้อง</legend>
 
-      <div className="tier-grid" role="group" aria-label="เลือกระดับคุณภาพ">
-        {QUALITY_TIERS.map((tier) => {
+      <div className="tier-list" role="group" aria-label="เลือกระดับคุณภาพ">
+        {tiers.map((tier) => {
+          const active = value.tier === tier;
           const unsupported = isEngineTier(tier) && !supportedTiers.includes(tier);
           return (
             <button
               key={tier}
               type="button"
-              className={`tier${value.tier === tier ? ' tier--active' : ''}`}
-              aria-pressed={value.tier === tier}
+              className={`tier-row${active ? ' tier-row--active' : ''}`}
+              aria-pressed={active}
               onClick={() => onChange({ ...value, tier })}
             >
-              <span className="tier__label">{TIER_LABEL_TH[tier]}</span>
-              <span className="tier__hint">
-                {unsupported ? 'เอนจินนี้ยังไม่รองรับ' : TIER_HINT_TH[tier]}
+              <span>
+                <span className="tier-row__name">{TIER_LABEL_TH[tier]}</span>
+                <span className="tier-row__hint">
+                  {unsupported ? 'การ์ดจอปัจจุบันไม่แนะนำโหมดนี้' : TIER_HINT_TH[tier]}
+                </span>
               </span>
+              <span className="tier-row__dot" aria-hidden="true" />
             </button>
           );
         })}
       </div>
 
-      <div className="segmented" role="group" aria-label="โหมดเสียงร้อง">
-        {VOCAL_MODES.map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            className={`segmented__item${value.vocalMode === mode ? ' segmented__item--active' : ''}`}
-            aria-pressed={value.vocalMode === mode}
-            onClick={() => onChange({ ...value, vocalMode: mode })}
-            disabled={!engineTier}
-          >
-            {VOCAL_MODE_LABEL_TH[mode]}
-          </button>
-        ))}
-      </div>
+      {engineTier && (
+        <>
+          <div className="segmented" role="group" aria-label="ลักษณะเสียงร้อง">
+            {VOCAL_MODES.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={`segmented__item${value.vocalMode === mode ? ' segmented__item--active' : ''}`}
+                aria-pressed={value.vocalMode === mode}
+                onClick={() => onChange({ ...value, vocalMode: mode })}
+              >
+                {VOCAL_MODE_LABEL_TH[mode]}
+              </button>
+            ))}
+          </div>
 
-      <label className={`checkbox${engineTier ? '' : ' checkbox--muted'}`}>
-        <input
-          type="checkbox"
-          checked={value.ultraOverlap}
-          disabled={!engineTier}
-          onChange={(event) => onChange({ ...value, ultraOverlap: event.target.checked })}
-        />
-        <span>
-          Ultra overlap (overlap 8) — แยกเสียงละเอียดขึ้น ใช้เวลานานขึ้น
-        </span>
-      </label>
+          {value.tier === 'studio' && (
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={value.ultraOverlap}
+                onChange={(event) => onChange({ ...value, ultraOverlap: event.target.checked })}
+              />
+              <span>โหมดละเอียดพิเศษ (Overlap 8 — เนียนขึ้นแต่ใช้เวลาแยกนานขึ้น ~2 เท่า)</span>
+            </label>
+          )}
+        </>
+      )}
     </fieldset>
   );
 }

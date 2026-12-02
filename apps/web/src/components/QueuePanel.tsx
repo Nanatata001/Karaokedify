@@ -1,5 +1,6 @@
 import type { QueueItem, ReorderDirection } from '../lib/contracts';
 import { ENGINE_TIER_LABEL_TH, ERROR_LABEL_TH, NOTICE_TH, STATUS_LABEL_TH } from '../lib/th';
+import { IconChevronDown, IconChevronUp, IconPlay, IconToTop } from './Icons';
 import { formatDuration } from './SearchAndAdd';
 
 export interface QueuePanelProps {
@@ -18,7 +19,7 @@ export function QueuePanel({
   emptyText = NOTICE_TH.emptyQueue,
 }: QueuePanelProps) {
   if (items.length === 0) {
-    return <p className="notice">{emptyText}</p>;
+    return <p className="inline-note">{emptyText}</p>;
   }
 
   return (
@@ -29,23 +30,22 @@ export function QueuePanel({
         return (
           <li key={item.id} className={`queue__item${active ? ' queue__item--active' : ''}`}>
             <span className="queue__index" aria-hidden="true">
-              {active ? '▶' : index + 1}
+              {active ? <IconPlay size={13} /> : index + 1}
             </span>
 
             {item.thumbnailUrl ? (
-              <img className="queue__thumb" src={item.thumbnailUrl} alt="" loading="lazy" width={64} height={36} />
+              <img className="queue__thumb" src={item.thumbnailUrl} alt="" loading="lazy" width={56} height={32} />
             ) : (
-              <span className="queue__thumb queue__thumb--empty" aria-hidden="true" />
+              <span className="queue__thumb" aria-hidden="true" />
             )}
 
             <div className="queue__meta">
               <span className="queue__title">{item.title}</span>
               <span className="queue__sub">
-                {item.singerName ? `${item.singerName} · ` : ''}
-                {item.artist ?? 'ไม่ทราบศิลปิน'} · {formatDuration(item.durationSec)} ·{' '}
-                {ENGINE_TIER_LABEL_TH[item.tier]}
+                {item.singerName ? `${item.singerName} — ` : ''}
+                {formatDuration(item.durationSec)} ({ENGINE_TIER_LABEL_TH[item.tier]})
               </span>
-              <span className={`chip chip--${item.status}`}>
+              <span className={`badge badge--${item.status}`}>
                 {statusText}
                 {ACTIVE_STATUSES.has(item.status) ? ` ${Math.round(item.progress)}%` : ''}
               </span>
@@ -59,31 +59,31 @@ export function QueuePanel({
               )}
             </div>
 
-            {onReorder && (
+            {onReorder && !active && (
               <div className="queue__actions">
                 <button
                   type="button"
-                  className="btn btn--icon"
+                  className="icon-btn"
                   aria-label={`เลื่อน ${item.title} ขึ้น`}
                   onClick={() => onReorder(item.id, 'up')}
                 >
-                  ↑
+                  <IconChevronUp size={16} />
                 </button>
                 <button
                   type="button"
-                  className="btn btn--icon"
+                  className="icon-btn"
                   aria-label={`เลื่อน ${item.title} ลง`}
                   onClick={() => onReorder(item.id, 'down')}
                 >
-                  ↓
+                  <IconChevronDown size={16} />
                 </button>
                 <button
                   type="button"
-                  className="btn btn--icon"
+                  className="icon-btn"
                   aria-label={`ย้าย ${item.title} ไปบนสุด`}
                   onClick={() => onReorder(item.id, 'top')}
                 >
-                  ⤒
+                  <IconToTop size={15} />
                 </button>
               </div>
             )}

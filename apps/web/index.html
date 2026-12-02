@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#08060f" />
+    <meta name="theme-color" content="#121210" />
     <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -11,21 +11,18 @@
     <meta name="apple-mobile-web-app-title" content="Karaokedify" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <title>Karaokedify — คาราโอเกะอัจฉริยะ</title>
+    <title>Karaokedify — สตูดิโอคาราโอเกะ</title>
     <meta
       name="description"
-      content="Karaokedify — ระบบคาราโอเกะ YouTube แยกเสียงร้องอัจฉริยะ ทำงานในเครื่องคุณ ไม่ต้องใช้เซิร์ฟเวอร์"
+      content="Karaokedify — คาราโอเกะ YouTube แยกเสียงร้องด้วย AI ทำงานในเครื่องคุณ ค่าเซิร์ฟเวอร์ศูนย์บาท"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0716'/%3E%3Cpath d='M26 46V20l20-4v7l-13 2.6V46a7 7 0 1 1-7-7z' fill='%23ff4fa3'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <style>
       :root {
         color-scheme: dark;
@@ -34,24 +31,26 @@
       body {
         margin: 0;
         min-height: 100%;
-        background: #08060f;
-        color: #f5f1ff;
+        background: #121210;
+        color: #f2efe9;
         font-family: 'Sarabun', system-ui, -apple-system, 'Segoe UI', sans-serif;
         line-height: 1.75;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
       }
       .boot {
         display: grid;
         place-items: center;
         min-height: 100vh;
-        font-size: 1.15rem;
-        letter-spacing: 0.02em;
-        color: #b9a8e8;
+        font-family: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+        font-size: 0.95rem;
+        color: #9e988e;
       }
     </style>
   </head>
   <body>
     <div id="root">
-      <div class="boot">กำลังโหลด Karaokedify…</div>
+      <div class="boot">กำลังเปิด Karaokedify…</div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

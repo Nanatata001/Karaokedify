@@ -1,14 +1,14 @@
 {
-  "name": "Karaokedify — คาราโอเกะอัจฉริยะ",
+  "name": "Karaokedify — สตูดิโอคาราโอเกะ",
   "short_name": "Karaokedify",
-  "description": "ระบบคาราโอเกะ YouTube แยกเสียงร้องอัจฉริยะ ทำงานในเครื่องคุณและบนเบราว์เซอร์",
+  "description": "คาราโอเกะ YouTube แยกเสียงร้องด้วย AI แบบ Local-first",
   "lang": "th",
   "start_url": "/studio",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#08060f",
-  "theme_color": "#08060f",
+  "background_color": "#121210",
+  "theme_color": "#121210",
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -32,12 +32,12 @@
   "shortcuts": [
     {
       "name": "จอทีวี KTV",
-      "short_name": "TV",
+      "short_name": "จอทีวี",
       "url": "/tv"
     },
     {
       "name": "รีโมทมือถือ",
-      "short_name": "Remote",
+      "short_name": "รีโมท",
       "url": "/remote"
     }
   ]
