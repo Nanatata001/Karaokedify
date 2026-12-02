@@ -1,73 +1,73 @@
 # Karaokedify
 
-Local-first, zero-server-cost AI YouTube Karaoke.
+คาราโอเกะ YouTube แยกเสียงร้องด้วย AI แบบ Local-first ค่าเซิร์ฟเวอร์ \$0
 
-Combines a Brave/Chrome MV3 extension, a static KTV web app (`/studio`, `/tv`, `/remote`) hosted free on Cloudflare Pages, and a local Python GPU engine for vocal separation and synced lyrics.
+รวมส่วนขยาย Brave/Chrome MV3, เว็บแอป KTV (`/studio`, `/tv`, `/remote`) ที่รองรับ PWA บน Cloudflare Pages ฟรี และเอนจิน Python GPU ในเครื่องสำหรับแยกเสียงร้องและซิงก์เนื้อเพลงภาษาไทย
 
 ---
 
-## Architecture
+## โครงสร้างโปรเจกต์
 
-| Folder | Role | Stack |
+| โฟลเดอร์ | หน้าที่ | เทคโนโลยี |
 | :--- | :--- | :--- |
-| `contracts/` | Shared camelCase wire schema & JSON parity fixtures | TypeScript, Pydantic v2 |
-| `services/engine/` | Local GPU vocal separation, `yt-dlp` search/audio, LRCLIB & on-demand Whisper | Python 3.11, FastAPI |
-| `apps/web/` | Studio mixer, fullscreen `/tv`, mobile QR `/remote`, browser WebGPU mode | React, Vite, TypeScript |
-| `apps/extension/` | Live `<15ms` tab-audio DSP & one-click YouTube queue handoff | Chromium MV3 |
-| `scripts/` | Setup, environment doctor, LAN start, Cloudflare Tunnel & deploy helpers | PowerShell, Python |
+| `contracts/` | สัญญาข้อมูล JSON (camelCase) และ fixture เทสต์ข้ามภาษา | TypeScript, Pydantic v2 |
+| `services/engine/` | เอนจิน GPU ในเครื่อง, ค้นหา/ดึงเสียง `yt-dlp`, เนื้อเพลง `LRCLIB` และ Whisper | Python 3.11, FastAPI |
+| `apps/web/` | หน้าควบคุม `/studio`, จอทีวี `/tv`, รีโมท QR `/remote`, โหมด WebGPU และ PWA | React, Vite, TypeScript |
+| `apps/extension/` | ตัดเสียงร้องสด `<15ms` บนแท็บ YouTube และส่งเพลงเข้าคิวในคลิกเดียว | Chromium MV3 |
+| `scripts/` | สคริปต์ติดตั้ง, ตรวจระบบ, เปิดใช้งานบน LAN และ Cloudflare Tunnel | PowerShell, Python |
 
-### Quality Tiers
+### ระดับคุณภาพที่เลือกได้ในเว็บแอป
 
-- `instant` — Client-side band-limited Web Audio DSP (`0s`, `$0`).
-- `webgpu` — Client-side `HTDemucs` via `onnxruntime-web` + IndexedDB cache (`$0`).
-- `fast_gpu` — Local GPU `HTDemucs` (`shifts=0`), default for 4 GB VRAM GPUs.
-- `studio` — Local GPU FP16 `Mel-Band RoFormer Karaoke` (keeps backing vocals) or `BS-RoFormer` (clean instrumental), default for 8 GB+ VRAM GPUs.
+- `instant` — ตัดเสียงร้องทันทีด้วย Web Audio DSP (`0 วิ`, `\$0`)
+- `webgpu` — แยกเสียงด้วย `HTDemucs` บน WebGPU ในเบราว์เซอร์ แคชลง IndexedDB (`\$0`)
+- `fast_gpu` — แยกเสียงด้วย `HTDemucs` (`shifts=0`) บน GPU ในเครื่อง (ค่าเริ่มต้นสำหรับ VRAM 4 GB)
+- `studio` — แยกเสียงระดับสตูดิโอด้วย FP16 `Mel-Band RoFormer Karaoke` (เก็บเสียงประสาน) หรือ `BS-RoFormer` (ตัดเกลี้ยง) สำหรับ VRAM 8 GB ขึ้นไป
 
 ---
 
-## Quick Start (Windows)
+## เริ่มใช้งาน (Windows)
 
 ```powershell
-# 1. Install Python .venv (yt-dlp, audio-separator, optional Whisper) and npm packages
+# 1. ติดตั้ง Python .venv (yt-dlp, audio-separator, Whisper) และ npm packages
 .\scripts\setup.ps1 -WithWhisper
 
-# 2. Check GPU/VRAM, ffmpeg, node, yt-dlp, and contract parity
+# 2. ตรวจสอบการ์ดจอ/VRAM, ffmpeg, node, yt-dlp และ contract parity
 .\services\engine\.venv\Scripts\python.exe .\scripts\doctor.py
 
-# 3. Start local engine (also serves apps/web/dist on LAN to avoid mobile mixed-content)
+# 3. เปิดเอนจินในเครื่อง (เสิร์ฟหน้าเว็บ apps/web/dist บน LAN อัตโนมัติ)
 .\scripts\start.ps1
 
-# 4. Optional: expose over HTTPS via Cloudflare Free Tunnel (auto-updates /tv QR code)
+# 4. (ทางเลือก) เปิดลิงก์ HTTPS ผ่าน Cloudflare Free Tunnel พร้อมอัปเดต QR บนจอ /tv
 .\scripts\start_tunnel.ps1
 ```
 
-### Browser Extension (Brave / Chrome)
+### ติดตั้งส่วนขยายบน Brave / Chrome
 
-1. Open `brave://extensions` (or `chrome://extensions`).
-2. Enable **Developer mode** and click **Load unpacked**.
-3. Select `apps/extension/dist` (or download `karaokedify-extension-vX.Y.Z.zip` from Releases).
+1. เปิด `brave://extensions` (หรือ `chrome://extensions`)
+2. เปิด **Developer mode** แล้วกด **Load unpacked**
+3. เลือกโฟลเดอร์ `apps/extension/dist` (หรือดาวน์โหลด `karaokedify-extension-vX.Y.Z.zip` จากหน้า Releases)
 
 ---
 
-## Cloudflare Pages Auto-Deploy ($0)
+## Deploy เว็บอัตโนมัติบน Cloudflare Pages (\$0)
 
-Connect this GitHub repository in **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**:
+เชื่อม repo นี้ใน **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**:
 
-| Setting | Value |
+| การตั้งค่า | ค่าที่ใส่ |
 | :--- | :--- |
 | Root directory | `apps/web` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
 | Environment variable | `NODE_VERSION = 20` |
 
-`apps/web/public/_headers` (`COOP: same-origin`, `COEP: credentialless`) and `apps/web/public/_redirects` (`/* /index.html 200`) are preconfigured for WebGPU and SPA routing.
+ตั้งค่า `COOP/COEP credentialless` (สำหรับ WebGPU + YouTube IFrame), SPA `_redirects` และ PWA ไว้ครบแล้ว
 
 ---
 
-## Versioning & Releases
+## การออกเวอร์ชันอัตโนมัติ
 
-Pushes to `main` automatically run CI, bump the version from [Conventional Commits](https://www.conventionalcommits.org/) (`fix:` patch, `feat:` minor, `!:` major), tag `vX.Y.Z`, and publish a GitHub Release with the built extension archive. Release commits include `[skip ci]` so Cloudflare Pages does not run a duplicate deploy.
+ทุกครั้งที่ push ขึ้น `main` ระบบ GitHub Actions จะรัน CI, อัปเกรดเลขเวอร์ชันตาม [Conventional Commits](https://www.conventionalcommits.org/) (`fix:` patch, `feat:` minor, `!:` major), สร้าง tag `vX.Y.Z` และออก GitHub Release พร้อมไฟล์ ZIP ของส่วนขยาย (commit ของบอทมี `[skip ci]` เพื่อไม่ให้ Cloudflare Pages บิลด์ซ้ำ)
 
-## License
+## สัญญาอนุญาต
 
 [MIT](LICENSE)
