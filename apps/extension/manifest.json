@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Karaokedify",
+  "version": "1.0.0",
+  "description": "ร้องคาราโอเกะจาก YouTube: ตัดเสียงร้องสดในแท็บ หรือส่งเข้าคิว Karaokedify",
+  "minimum_chrome_version": "116",
+  "permissions": ["activeTab", "tabCapture", "offscreen", "storage", "contextMenus"],
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "*://*.youtube.com/*",
+    "*://music.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Karaokedify"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*", "*://music.youtube.com/*"],
+      "js": ["content_youtube.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

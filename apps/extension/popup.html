@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Karaokedify</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --line: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #16a34a;
+        --accent-hover: #15803d;
+        --danger: #f87171;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        width: 340px;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Sarabun', 'Noto Sans Thai', 'Leelawadee UI', system-ui, sans-serif;
+        font-size: 13px;
+        line-height: 1.75;
+      }
+      h1 { margin: 0 0 2px; font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+      .hint { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+      label { display: block; margin-bottom: 10px; }
+      .label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+      input, select {
+        width: 100%;
+        padding: 7px 9px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--text);
+        font: inherit;
+        line-height: 1.75;
+      }
+      input:focus-visible, select:focus-visible, button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      details { margin: 2px 0 12px; }
+      summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+      details[open] summary { margin-bottom: 8px; }
+      .row { display: flex; gap: 8px; }
+      .row > * { flex: 1; }
+      button {
+        padding: 8px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 120ms ease, opacity 120ms ease;
+      }
+      button:hover { background: #273449; }
+      button:disabled { opacity: 0.55; cursor: progress; }
+      button.primary { background: var(--accent); border-color: var(--accent); }
+      button.primary:hover { background: var(--accent-hover); }
+      .live {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 14px 0 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+      }
+      .live strong { display: block; font-size: 13px; }
+      .live span { color: var(--muted); font-size: 11.5px; }
+      .live button { flex: 0 0 auto; }
+      .status { min-height: 22px; margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+      .status[data-state='error'] { color: var(--danger); }
+      .status[data-state='ok'] { color: #4ade80; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Karaokedify</h1>
+      <p class="hint">ตั้งค่า Engine แล้วร้องคาราโอเกะจาก YouTube ได้ทันที</p>
+
+      <label>
+        <span class="label">Engine URL</span>
+        <input id="engineUrl" type="url" placeholder="http://localhost:8765" spellcheck="false" />
+      </label>
+
+      <label>
+        <span class="label">Tunnel URL (ไม่บังคับ)</span>
+        <input id="tunnelUrl" type="url" placeholder="https://....trycloudflare.com" spellcheck="false" />
+      </label>
+
+      <label>
+        <span class="label">PIN</span>
+        <input id="pin" type="password" placeholder="PIN ของ Engine" autocomplete="off" spellcheck="false" />
+      </label>
+
+      <label>
+        <span class="label">โหมดประมวลผล</span>
+        <select id="tier">
+          <option value="fast_gpu">เร็ว — Fast GPU</option>
+          <option value="studio">คุณภาพสูง — Studio</option>
+        </select>
+      </label>
+
+      <details>
+        <summary>ขั้นสูง</summary>
+        <label>
+          <span class="label">Cloudflare Pages URL (ทางเลือกสำรอง)</span>
+          <input id="webAppUrl" type="url" placeholder="https://karaokedify.pages.dev" spellcheck="false" />
+        </label>
+      </details>
+
+      <div class="row">
+        <button id="save" class="primary" type="button">บันทึก</button>
+        <button id="ping" type="button">ทดสอบการเชื่อมต่อ</button>
+      </div>
+
+      <section class="live">
+        <div>
+          <strong>Live DSP (ร้องเลย)</strong>
+          <span>ตัดเสียงร้องจากแท็บ YouTube แบบทันที</span>
+        </div>
+        <button id="live" class="primary" type="button">เปิด Live DSP</button>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="/src/popup.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0",
+  "gpuName": "NVIDIA GeForce RTX 3050",
+  "vramMb": 8192,
+  "recommendedTier": "studio",
+  "supportedTiers": ["fast_gpu", "studio"],
+  "whisperAvailable": true,
+  "ytdlpVersion": "2026.11.18",
+  "lanUrl": "http://192.168.1.10:8765",
+  "tunnelUrl": "https://demo-karaokedify.trycloudflare.com",
+  "gpuWorkerAwake": false
+}

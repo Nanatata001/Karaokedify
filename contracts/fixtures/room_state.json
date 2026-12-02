@@ -1,0 +1,35 @@
+{
+  "stateVersion": 4,
+  "serverTimestampMs": 1796123456789,
+  "nowPlayingId": "job-001",
+  "isPlaying": true,
+  "positionSec": 42.5,
+  "countdownSec": 0,
+  "vocalVolume": 0.15,
+  "pitchSemitones": -2,
+  "queue": [
+    {
+      "id": "job-001",
+      "videoId": "dQw4w9WgXcQ",
+      "title": "ตัวอย่างเพลงไทยคาราโอเกะ",
+      "artist": "ศิลปินตัวอย่าง",
+      "singerName": "บีม",
+      "durationSec": 215,
+      "thumbnailUrl": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+      "tier": "studio",
+      "studioVocalMode": "keep_backing",
+      "ultraOverlap": false,
+      "status": "ready",
+      "progress": 100.0,
+      "statusMessageTh": "พร้อมร้องแล้ว",
+      "errorCode": null,
+      "cacheKey": "abc123def456",
+      "stems": {
+        "instrumentalUrl": "/api/stems/abc123def456/instrumental",
+        "vocalsUrl": "/api/stems/abc123def456/vocals"
+      },
+      "lyricsSource": "lrclib",
+      "lyricsOffsetSec": 1.5
+    }
+  ]
+}

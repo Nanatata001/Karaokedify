@@ -1,0 +1,33 @@
+# Secrets & local env
+.env
+.env.local
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Runtime cache & media
+services/engine/cache/
+cache/
+*.wav
+*.opus
+*.mp3
+*.m4a
+*.webm
+*.mp4
+*.ckpt
+*.onnx
+*.th
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
