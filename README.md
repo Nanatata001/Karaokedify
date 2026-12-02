@@ -1,52 +1,73 @@
 # Karaokedify
 
-Local-first, zero-server-cost ($0) AI YouTube Karaoke — combining a **Brave/Chrome MV3 Extension**, a **Cloudflare Pages Web App** (`/studio`, `/tv`, `/remote`), and a **Python Local GPU Engine** (`Mel-Band RoFormer Karaoke` / `BS-RoFormer` / `HTDemucs` + `LRCLIB` / `faster-whisper`).
+Local-first, zero-server-cost AI YouTube Karaoke.
 
-## 1. Deploy Web App ฟรี ($0) ขึ้น Cloudflare Pages (เลือกได้ 2 วิธี)
-
-### วิธี A — 1-Click ผ่าน Wrangler CLI (เร็วสุด ~30 วิ)
-```powershell
-cd d:\Karaokedify
-# ล็อกอิน Cloudflare ครั้งแรก (เปิดหน้าเว็บกด Allow)
-npx.cmd --yes wrangler login
-
-# Build + ตรวจไฟล์ <= 25 MiB + Deploy ขึ้น Cloudflare Pages ทันที!
-.\scripts\deploy_cloudflare.ps1
-```
-
-### วิธี B — เชื่อมผ่าน Cloudflare Dashboard (Git Auto-Deploy)
-1. Push โฟลเดอร์ `d:\Karaokedify` ขึ้น GitHub repo ของคุณ
-2. เข้า **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**
-3. ตั้งค่า Build ดังนี้:
-   - **Root directory:** `apps/web`
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. กด **Save and Deploy** (`public/_headers` และ `public/_redirects` ตั้งค่า `COOP/COEP credentialless` + SPA routing ไว้ให้ครบแล้ว!)
+Combines a Brave/Chrome MV3 extension, a static KTV web app (`/studio`, `/tv`, `/remote`) hosted free on Cloudflare Pages, and a local Python GPU engine for vocal separation and synced lyrics.
 
 ---
 
-## 2. รัน Local GPU Engine ที่เครื่องบ้าน (T400 4GB / RTX 3050 8GB)
+## Architecture
+
+| Folder | Role | Stack |
+| :--- | :--- | :--- |
+| `contracts/` | Shared camelCase wire schema & JSON parity fixtures | TypeScript, Pydantic v2 |
+| `services/engine/` | Local GPU vocal separation, `yt-dlp` search/audio, LRCLIB & on-demand Whisper | Python 3.11, FastAPI |
+| `apps/web/` | Studio mixer, fullscreen `/tv`, mobile QR `/remote`, browser WebGPU mode | React, Vite, TypeScript |
+| `apps/extension/` | Live `<15ms` tab-audio DSP & one-click YouTube queue handoff | Chromium MV3 |
+| `scripts/` | Setup, environment doctor, LAN start, Cloudflare Tunnel & deploy helpers | PowerShell, Python |
+
+### Quality Tiers
+
+- `instant` — Client-side band-limited Web Audio DSP (`0s`, `$0`).
+- `webgpu` — Client-side `HTDemucs` via `onnxruntime-web` + IndexedDB cache (`$0`).
+- `fast_gpu` — Local GPU `HTDemucs` (`shifts=0`), default for 4 GB VRAM GPUs.
+- `studio` — Local GPU FP16 `Mel-Band RoFormer Karaoke` (keeps backing vocals) or `BS-RoFormer` (clean instrumental), default for 8 GB+ VRAM GPUs.
+
+---
+
+## Quick Start (Windows)
 
 ```powershell
-# 1. ลง AI/GPU packages เต็มชุด (yt-dlp, python-audio-separator + optional Whisper)
-.\scripts\setup.ps1 -WithWhisper -SkipNpm
+# 1. Install Python .venv (yt-dlp, audio-separator, optional Whisper) and npm packages
+.\scripts\setup.ps1 -WithWhisper
 
-# 2. ตรวจสภาพแวดล้อม (GPU/VRAM, ffmpeg, node, yt-dlp, contracts)
+# 2. Check GPU/VRAM, ffmpeg, node, yt-dlp, and contract parity
 .\services\engine\.venv\Scripts\python.exe .\scripts\doctor.py
 
-# 3. เปิด Engine (auto-serve apps/web/dist บน LAN แก้ Mixed Content มือถือ)
+# 3. Start local engine (also serves apps/web/dist on LAN to avoid mobile mixed-content)
 .\scripts\start.ps1
 
-# 4. (ทางเลือก) เปิด Cloudflare Free Tunnel เพื่อให้เว็บ Cloudflare Pages / มือถือนอกบ้านเรียก GPU บ้านได้
+# 4. Optional: expose over HTTPS via Cloudflare Free Tunnel (auto-updates /tv QR code)
 .\scripts\start_tunnel.ps1
 ```
 
-## 3. โหลด Brave / Chrome Extension
-1. เปิด `brave://extensions` (หรือ `chrome://extensions`)
-2. เปิด **Developer mode** → กด **Load unpacked** → เลือก `d:\Karaokedify\apps\extension\dist`
+### Browser Extension (Brave / Chrome)
 
-## Architecture (4 Independent Folders)
-- `contracts/` — Single Source of Truth (`types.ts`, `models.py`, `fixtures/*.json`)
-- `services/engine/` — Python 3.11 FastAPI + Isolated Idle-Exit GPU Worker + `yt-dlp`
-- `apps/web/` — React + Vite + TS (Cloudflare Pages `$0`, WebGPU + KTV `/tv` + QR `/remote`)
-- `apps/extension/` — Brave/Chrome MV3 Extension (`tabCapture` Live DSP + 1-click Queue Bridge)
+1. Open `brave://extensions` (or `chrome://extensions`).
+2. Enable **Developer mode** and click **Load unpacked**.
+3. Select `apps/extension/dist` (or download `karaokedify-extension-vX.Y.Z.zip` from Releases).
+
+---
+
+## Cloudflare Pages Auto-Deploy ($0)
+
+Connect this GitHub repository in **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**:
+
+| Setting | Value |
+| :--- | :--- |
+| Root directory | `apps/web` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Environment variable | `NODE_VERSION = 20` |
+
+`apps/web/public/_headers` (`COOP: same-origin`, `COEP: credentialless`) and `apps/web/public/_redirects` (`/* /index.html 200`) are preconfigured for WebGPU and SPA routing.
+
+---
+
+## Versioning & Releases
+
+Pushes to `main` automatically run CI, bump the version from [Conventional Commits](https://www.conventionalcommits.org/) (`fix:` patch, `feat:` minor, `!:` major), tag `vX.Y.Z`, and publish a GitHub Release with the built extension archive. Release commits include `[skip ci]` so Cloudflare Pages does not run a duplicate deploy.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,102 @@
+name: Auto Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: "!startsWith(github.event.head_commit.message, 'chore(release):') && !contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/extension/package-lock.json
+
+      - name: Compute next semver and sync version files
+        id: bump
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+
+          tags = subprocess.check_output(
+              ["git", "tag", "--list", "v[0-9]*.[0-9]*.[0-9]*", "--sort=-v:refname"],
+              text=True,
+          ).splitlines()
+
+          if not tags:
+              next_ver = "0.1.0"
+          else:
+              latest = tags[0]
+              major, minor, patch = (int(x) for x in latest.lstrip("v").split("."))
+              log = subprocess.check_output(
+                  ["git", "log", f"{latest}..HEAD", "--pretty=format:%s%n%b"],
+                  text=True,
+              )
+              if re.search(r"(^[a-z]+(\([^)]+\))?!:|BREAKING CHANGE:)", log, re.M):
+                  major, minor, patch = major + 1, 0, 0
+              elif re.search(r"^feat(\([^)]+\))?:", log, re.M):
+                  minor, patch = minor + 1, 0
+              else:
+                  patch += 1
+              next_ver = f"{major}.{minor}.{patch}"
+
+          # Sync version across engine, web, and extension
+          init_py = Path("services/engine/src/__init__.py")
+          init_py.write_text(
+              re.sub(r'__version__\s*=\s*"[^"]+"', f'__version__ = "{next_ver}"', init_py.read_text(encoding="utf-8")),
+              encoding="utf-8",
+          )
+          for json_path in (
+              Path("apps/web/package.json"),
+              Path("apps/extension/package.json"),
+              Path("apps/extension/manifest.json"),
+          ):
+              data = json.loads(json_path.read_text(encoding="utf-8"))
+              data["version"] = next_ver
+              json_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={next_ver}\n")
+              fh.write(f"tag=v{next_ver}\n")
+          print(f"Prepared release v{next_ver}")
+          PY
+
+      - name: Build extension archive
+        working-directory: apps/extension
+        run: |
+          npm ci
+          npm test
+          npm run build
+          cd dist && zip -r "../../../karaokedify-extension-${{ steps.bump.outputs.tag }}.zip" .
+
+      - name: Commit bumped versions and push tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add services/engine/src/__init__.py apps/web/package.json apps/extension/package.json apps/extension/manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): ${{ steps.bump.outputs.tag }} [skip ci]"
+            git push origin HEAD:main
+          fi
+          git tag "${{ steps.bump.outputs.tag }}"
+          git push origin "${{ steps.bump.outputs.tag }}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.bump.outputs.tag }}" \
+            "karaokedify-extension-${{ steps.bump.outputs.tag }}.zip" \
+            --title "${{ steps.bump.outputs.tag }}" \
+            --generate-notes

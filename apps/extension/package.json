@@ -1,7 +1,7 @@
 {
   "name": "karaokedify-extension",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Karaokedify Brave/Chrome MV3 extension: live tab-audio karaoke DSP + queue handoff.",
   "type": "module",
   "scripts": {
