@@ -4,7 +4,13 @@
   "version": "0.1.0",
   "description": "ร้องคาราโอเกะจาก YouTube: ตัดเสียงร้องสดในแท็บ หรือส่งเข้าคิว Karaokedify",
   "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "tabCapture", "offscreen", "storage", "contextMenus"],
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "offscreen",
+    "storage",
+    "contextMenus"
+  ],
   "host_permissions": [
     "http://localhost/*",
     "http://127.0.0.1/*",
@@ -21,8 +27,13 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://*.youtube.com/*", "*://music.youtube.com/*"],
-      "js": ["content_youtube.js"],
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "content_youtube.js"
+      ],
       "run_at": "document_idle"
     }
   ]
