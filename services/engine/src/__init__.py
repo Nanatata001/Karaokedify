@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-__version__ = "0.1.3"
+__version__ = "0.2.0"
 
 _ENGINE_DIR = Path(__file__).resolve().parent.parent
 _REPO_ROOT = _ENGINE_DIR.parent.parent
