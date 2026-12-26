@@ -289,7 +289,65 @@ export default function RemotePage() {
                 />
               </>
             ) : (
-              <p className="inline-note">{NOTICE_TH.emptyQueue}</p>
+              <>
+                <div className="remote-now-hero remote-empty-control">
+                  <p className="remote-now-hero__title">ยังไม่มีเพลงที่กำลังเล่น</p>
+                  <p className="remote-now-hero__sub">
+                    เพิ่มเพลงจากหน้าค้นหาเพื่อเปิดใช้งานปุ่มควบคุมเล่นเพลง เสียงร้อง และปรับคีย์
+                  </p>
+                  <div className="remote-transport">
+                    <button type="button" className="play-btn play-btn--lg" disabled aria-label="เล่นเพลง">
+                      <IconPlay size={22} />
+                    </button>
+                    <button type="button" className="btn btn--outline btn--lg" disabled>
+                      <IconSkipNext size={18} />
+                      ข้ามเพลง
+                    </button>
+                  </div>
+                </div>
+
+                <div className="remote-control-group remote-control-group--disabled" aria-disabled="true">
+                  <label className="field">
+                    <span className="field__label">
+                      ระดับเสียงร้อง <span className="field__value">{Math.round(room.vocalVolume * 100)}%</span>
+                    </span>
+                    <input
+                      className="fader"
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      value={room.vocalVolume}
+                      disabled
+                      readOnly
+                    />
+                  </label>
+
+                  <div className="remote-row">
+                    <span className="field__label">ปรับคีย์เพลง</span>
+                    <div className="stepper" role="group" aria-label="ปรับคีย์เพลง">
+                      <button type="button" className="stepper__btn" disabled aria-label="ลดคีย์">
+                        <IconMinus size={15} />
+                      </button>
+                      <button type="button" className="stepper__value" disabled>
+                        0
+                      </button>
+                      <button type="button" className="stepper__btn" disabled aria-label="เพิ่มคีย์">
+                        <IconPlus size={15} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn--accent btn--lg remote-empty-cta"
+                  onClick={() => setTab('search')}
+                >
+                  <IconSearch size={18} />
+                  ไปค้นหาเพลง
+                </button>
+              </>
             )}
           </div>
         )}
@@ -326,6 +384,7 @@ export default function RemotePage() {
         <button
           type="button"
           className={`remote-tab${tab === 'search' ? ' remote-tab--active' : ''}`}
+          aria-current={tab === 'search' ? 'page' : undefined}
           onClick={() => setTab('search')}
         >
           <IconSearch size={19} />
@@ -334,6 +393,7 @@ export default function RemotePage() {
         <button
           type="button"
           className={`remote-tab${tab === 'queue' ? ' remote-tab--active' : ''}`}
+          aria-current={tab === 'queue' ? 'page' : undefined}
           onClick={() => setTab('queue')}
         >
           <IconQueue size={19} />
@@ -342,6 +402,7 @@ export default function RemotePage() {
         <button
           type="button"
           className={`remote-tab${tab === 'control' ? ' remote-tab--active' : ''}`}
+          aria-current={tab === 'control' ? 'page' : undefined}
           onClick={() => setTab('control')}
         >
           <IconSliders size={19} />

@@ -90,7 +90,15 @@ export function MicPanel({ audioContext, destination, onNotice }: MicPanelProps)
         </button>
       </div>
 
-      <p className="field__hint">{MIC_WARNING_TH}</p>
+      {enabled ? (
+        <p className="inline-note inline-note--warn" role="status">
+          {MIC_WARNING_TH}
+        </p>
+      ) : (
+        <p className="field__hint">
+          แนะนำใส่หูฟังก่อนเปิดไมค์สดเพื่อป้องกันเสียงหวีด (feedback) ระบบจำกัดดีเลย์ไม่เกิน 0.45 วินาที
+        </p>
+      )}
       {error && <p className="inline-note inline-note--warn">{error}</p>}
 
       <label className="field">

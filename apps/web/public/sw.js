@@ -1,5 +1,5 @@
 // Karaokedify minimal PWA Service Worker (zero-bloat, safe with live /api & /ws)
-const CACHE_NAME = 'karaokedify-shell-v1';
+const CACHE_NAME = 'karaokedify-shell-v2';
 const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
         (cached) =>
           cached ||
           fetch(request).then((res) => {
-            if (res.ok) {
+            if (res.ok && res.type === 'basic') {
               const copy = res.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
             }

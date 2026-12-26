@@ -15,6 +15,20 @@ createRoot(container).render(
   </StrictMode>,
 );
 
+// Auto-recover once if a stale cached shell requests an outdated hashed chunk after deploy.
+window.addEventListener('vite:preloadError', (event) => {
+  const key = 'karaokedify.preloadReloaded';
+  try {
+    if (!sessionStorage.getItem(key)) {
+      event.preventDefault();
+      sessionStorage.setItem(key, '1');
+      window.location.reload();
+    }
+  } catch {
+    /* ignore restricted storage */
+  }
+});
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {

@@ -308,8 +308,18 @@ export default function TvPage() {
           </div>
         )}
 
-        <audio ref={audioRef} className="sr-only" src={instrumentalSrc} preload="auto" />
-        <audio ref={vocalsRef} className="sr-only" src={vocalsSrc} preload="auto" />
+        <audio
+          ref={audioRef}
+          className="sr-only"
+          src={instrumentalSrc || undefined}
+          preload={instrumentalSrc ? 'auto' : 'none'}
+        />
+        <audio
+          ref={vocalsRef}
+          className="sr-only"
+          src={vocalsSrc || undefined}
+          preload={vocalsSrc ? 'auto' : 'none'}
+        />
       </main>
     </div>
   );
